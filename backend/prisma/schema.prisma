@@ -1,0 +1,168 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  // url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String
+  passwordHash  String
+  role          UserRole  @default(SC)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  clients       Client[]
+  sessions      Session[]
+  profiles      Profile[]
+  alerts        Alert[]
+}
+
+model Client {
+  id          String    @id @default(cuid())
+  name        String
+  ndisNumber  String?
+  dob         String?
+  planGoals   String?
+  userId      String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessions    Session[]
+  profile     Profile?
+  alerts      Alert[]
+}
+
+model Session {
+  id                String   @id @default(cuid())
+  clientId          String
+  userId            String
+  date              DateTime
+  duration          Int
+  description       String?
+  title             String?
+  summary           String?
+  goalsIdentified   String?
+  actionsIdentified String?
+  dapText           String?
+  narrative         String?
+  imported          Boolean  @default(false)
+  bulkImported      Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  
+  client            Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user              User     @relation(fields: [userId], references: [id])
+  repeats           Repeat[]
+}
+
+model Repeat {
+  id          String   @id @default(cuid())
+  sessionId   String
+  text        String
+  previousDate DateTime
+  createdAt   DateTime @default(now())
+  
+  session     Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model Profile {
+  id          String   @id @default(cuid())
+  clientId    String   @unique
+  userId      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id])
+  budget      BudgetItem[]
+  tasks       Task[]
+  documents   Document[]
+}
+
+model BudgetItem {
+  id                  String   @id @default(cuid())
+  profileId           String
+  category            String
+  supportPurpose      String?
+  totalFunded         Float    @default(0)
+  used                Float    @default(0)
+  remaining           Float    @default(0)
+  whatItCanBeUsedFor  String?
+  recommendedSupports String?
+  sourceDocId         String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  
+  profile             Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  document            Document? @relation(fields: [sourceDocId], references: [id])
+}
+
+model Task {
+  id          String   @id @default(cuid())
+  profileId   String
+  task        String
+  priority    String   // high, medium, low
+  source      String
+  reason      String?
+  status      String   @default("pending") // pending, done
+  addedDate   String?
+  sourceDocId String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  document    Document? @relation(fields: [sourceDocId], references: [id])
+}
+
+model Document {
+  id          String   @id @default(cuid())
+  profileId   String
+  name        String
+  type        String
+  date        String
+  summary     String?
+  keyInfo     Json     @default("[]")
+  budgetItems Json     @default("[]")
+  recommendedTasks Json @default("[]")
+  fileUrl     String?
+  createdAt   DateTime @default(now())
+  
+  profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  budgets     BudgetItem[]
+  tasks       Task[]
+}
+
+model Alert {
+  id          String   @id @default(cuid())
+  clientId    String
+  userId      String
+  text        String
+  createdAt   DateTime @default(now())
+  dismissed   Boolean  @default(false)
+  
+  client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id])
+}
+
+enum UserRole {
+  ADMIN
+  SC
+  VIEWER
+}

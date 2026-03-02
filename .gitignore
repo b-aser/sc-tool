@@ -1,0 +1,5 @@
+node_modules/\n.env\ndist/\nbuild/\n.DS_Store
+
+.env
+
+/generated/prisma
